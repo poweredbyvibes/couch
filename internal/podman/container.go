@@ -33,6 +33,7 @@ func (c *Client) CreateContainer(opts CreateOptions) (string, error) {
 		"--name", opts.Name,
 		"--network", opts.Network,
 		"--userns", "keep-id",
+		"--user", "root",
 		"--label", "dev.vibe.sandbox.managed=true",
 	}
 

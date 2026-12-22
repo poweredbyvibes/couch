@@ -45,13 +45,14 @@ func (s *Server) handleAgent(w http.ResponseWriter, r *http.Request) {
 	defer conn.Close()
 
 	agentCmd := s.manager.AgentCommand()
-	// Wrap in a login shell that searches common install locations for the agent binary.
-	// Vibe CLI may be installed via uv to ~/.local/bin, /workspace/.local/bin, or /usr/local/bin.
+	// Wrap in a shell that searches common install locations for the agent binary.
+	// Vibe CLI via uv installs to ~/.local/share/uv/tools/<pkg>/bin/ and symlinks
+	// to ~/.local/bin/. Search both patterns plus standard locations.
 	agentCmdStr := strings.Join(agentCmd, " ")
 	agentBase := agentCmd[0]
 	shellCmd := fmt.Sprintf(
 		`export PATH="$HOME/.local/bin:/workspace/.local/bin:/root/.local/bin:/usr/local/bin:$PATH"
-for p in "$HOME/.local/bin" "/workspace/.local/bin" "/root/.local/bin" "/usr/local/bin" "/usr/bin"; do
+for p in "$HOME/.local/bin" "/workspace/.local/bin" "/root/.local/bin" "/usr/local/bin" "/usr/bin" "$HOME/.local/share/uv/tools/mistral-vibe/bin" /root/.local/share/uv/tools/*/bin; do
     if [ -x "$p/%s" ]; then
         export PATH="$p:$PATH"
         break

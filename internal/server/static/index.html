@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Sandbox Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🧪 Sandboxes</h1>
+                <button id="new-sandbox-btn" class="btn btn-primary" title="New Sandbox">+</button>
+            </div>
+            <div id="sandbox-list" class="sandbox-list">
+                <div class="empty-state">Loading...</div>
+            </div>
+            <div class="sidebar-footer">
+                <button id="refresh-btn" class="btn btn-secondary">↻ Refresh</button>
+            </div>
+        </aside>
+
+        <!-- Main panel -->
+        <main class="main">
+            <div id="welcome" class="welcome">
+                <h2>Vibe Sandbox Dashboard</h2>
+                <p>Select a sandbox from the sidebar or create a new one to get started.</p>
+                <div class="welcome-actions">
+                    <button id="welcome-new-btn" class="btn btn-primary">Create Sandbox</button>
+                </div>
+            </div>
+
+            <div id="detail" class="detail hidden">
+                <div class="detail-header">
+                    <div class="detail-title">
+                        <h2 id="detail-name"></h2>
+                        <span id="detail-status" class="status-badge">running</span>
+                    </div>
+                    <div class="detail-actions">
+                        <button id="destroy-btn" class="btn btn-danger">Destroy</button>
+                    </div>
+                </div>
+                <div class="detail-meta">
+                    <div class="meta-item"><label>Image</label><span id="detail-image"></span></div>
+                    <div class="meta-item"><label>Workspace</label><span id="detail-workspace"></span></div>
+                    <div class="meta-item"><label>Volume</label><span id="detail-volume"></span></div>
+                    <div class="meta-item"><label>Created</label><span id="detail-created"></span></div>
+                </div>
+                <div class="terminal-section">
+                    <div class="terminal-header">
+                        <span>Terminal</span>
+                        <div class="terminal-tabs">
+                            <button id="tab-shell" class="tab active" data-mode="shell">Shell</button>
+                            <button id="tab-exec" class="tab" data-mode="exec">Quick Exec</button>
+                            <button id="tab-agent" class="tab" data-mode="agent">🤖 Agent</button>
+                            <button id="tab-canvas" class="tab" data-mode="canvas">🎨 Canvas</button>
+                        </div>
+                    </div>
+                    <div id="terminal-container" class="terminal-container"></div>
+                    <div id="exec-panel" class="exec-panel hidden">
+                        <div class="exec-input-row">
+                            <span class="exec-prompt">$</span>
+                            <input type="text" id="exec-input" placeholder="Enter command (e.g., ls -la /workspace)" autocomplete="off">
+                            <button id="exec-run-btn" class="btn btn-primary">Run</button>
+                        </div>
+                        <pre id="exec-output" class="exec-output"></pre>
+                    </div>
+                    <div id="agent-panel" class="agent-panel hidden">
+                        <div id="agent-messages" class="agent-messages">
+                            <div class="agent-welcome">
+                                <div class="agent-welcome-icon">🤖</div>
+                                <p>AI Agent Chat</p>
+                                <p class="agent-welcome-hint">Talk to the coding agent running inside this sandbox. It can read files, write code, and run commands in <code>/workspace</code>.</p>
+                            </div>
+                        </div>
+                        <div class="agent-input-row">
+                            <textarea id="agent-input" placeholder="Ask the agent to do something..." rows="1" autocomplete="off"></textarea>
+                            <button id="agent-send-btn" class="btn btn-primary" title="Send (Enter)">➤</button>
+                        </div>
+                        <div id="agent-status" class="agent-status hidden">
+                            <span class="agent-status-dot"></span>
+                            <span id="agent-status-text">Connecting...</span>
+                        </div>
+                    </div>
+                    <div id="canvas-panel" class="canvas-panel hidden">
+                        <div class="canvas-toolbar">
+                            <span class="canvas-hint">Agent-generated UI — write HTML to <code>/data/ui/canvas.html</code> and widgets to <code>/data/ui/widgets/*.html</code></span>
+                            <button id="canvas-refresh-btn" class="btn btn-secondary" title="Refresh">↻</button>
+                        </div>
+                        <div id="canvas-empty" class="canvas-empty">
+                            <div style="font-size:48px;margin-bottom:12px;">🎨</div>
+                            <p>No canvas content yet.</p>
+                            <p class="canvas-empty-hint">Ask the agent to create something visual, or write HTML to <code>/data/ui/canvas.html</code> inside the sandbox.</p>
+                        </div>
+                        <iframe id="canvas-frame" class="canvas-frame hidden" sandbox="allow-scripts allow-same-origin"></iframe>
+                        <div id="canvas-widgets" class="canvas-widgets hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- New Sandbox Modal -->
+    <div id="modal-overlay" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Create New Sandbox</h3>
+                <button id="modal-close" class="btn-icon">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="input-name">Name (optional)</label>
+                    <input type="text" id="input-name" placeholder="auto-generated">
+                </div>
+                <div class="form-group">
+                    <label for="input-image">Image</label>
+                    <input type="text" id="input-image" placeholder="docker.io/library/ubuntu:24.04">
+                </div>
+                <p class="form-hint">The current working directory of the server process will be mounted at <code>/workspace</code>.</p>
+            </div>
+            <div class="modal-footer">
+                <button id="modal-cancel" class="btn btn-secondary">Cancel</button>
+                <button id="modal-create" class="btn btn-primary">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.8.0/lib/addon-fit.min.js"></script>
+    <script src="/app.js"></script>
+</body>
+</html>

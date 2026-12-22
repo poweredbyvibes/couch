@@ -1,0 +1,53 @@
+# Fedora-based image with Vibe CLI pre-installed for vibe-sandbox.
+#
+# Build:  podman build -t vibe-sandbox:fedora -f Containerfile.fedora-vibe .
+# Use:    sandbox init --image vibe-sandbox:fedora
+#
+# Skills and auto-approve are installed automatically by `sandbox init`
+# (embedded in the binary) — no need to bake them into the image.
+
+FROM docker.io/library/fedora:41
+
+# Install base development tools and Vibe CLI dependencies.
+RUN dnf install -y \
+        git \
+        curl \
+        wget \
+        nodejs \
+        npm \
+        python3 \
+        python3-pip \
+        golang \
+        rust \
+        cargo \
+        gcc \
+        make \
+        vim \
+        tmux \
+        htop \
+        jq \
+        ripgrep \
+        fd-find \
+        && dnf clean all
+
+# Install Vibe CLI (Mistral AI coding agent).
+RUN curl -fsSL https://vibe.mistral.ai/install.sh | bash || \
+    npm install -g @mistralai/vibe-cli || \
+    echo "Vibe CLI install failed - install manually inside the container"
+
+ENV PATH="${PATH}:/root/.local/bin:/usr/local/bin"
+
+# Auto-approve environment variables (also set by sandbox init).
+ENV VIBE_AUTO_APPROVE=1 \
+    VIBE_YOLO=1 \
+    VIBE_SKIP_PERMISSIONS=1 \
+    AGENT_AUTO_APPROVE=1 \
+    VIBE_SANDBOX=1
+
+RUN mkdir -p /data/ui/widgets
+
+RUN echo 'export PS1="\[\e[32m\]vibe\[\e[0m\]:\[\e[34m\]\w\[\e[0m\]$ "' >> /root/.bashrc && \
+    echo 'cd /workspace 2>/dev/null || true' >> /root/.bashrc
+
+WORKDIR /workspace
+CMD ["sleep", "infinity"]

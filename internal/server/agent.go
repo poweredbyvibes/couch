@@ -45,14 +45,22 @@ func (s *Server) handleAgent(w http.ResponseWriter, r *http.Request) {
 	defer conn.Close()
 
 	agentCmd := s.manager.AgentCommand()
-	// Wrap in a login shell so PATH includes ~/.local/bin and /workspace/.local/bin
-	// where uv and vibe are typically installed.
+	// Wrap in a login shell that searches common install locations for the agent binary.
+	// Vibe CLI may be installed via uv to ~/.local/bin, /workspace/.local/bin, or /usr/local/bin.
 	agentCmdStr := strings.Join(agentCmd, " ")
+	agentBase := agentCmd[0]
 	shellCmd := fmt.Sprintf(
-		"export PATH=\"$HOME/.local/bin:/workspace/.local/bin:/root/.local/bin:$PATH\" && exec %s",
-		agentCmdStr,
+		`export PATH="$HOME/.local/bin:/workspace/.local/bin:/root/.local/bin:/usr/local/bin:$PATH"
+for p in "$HOME/.local/bin" "/workspace/.local/bin" "/root/.local/bin" "/usr/local/bin" "/usr/bin"; do
+    if [ -x "$p/%s" ]; then
+        export PATH="$p:$PATH"
+        break
+    fi
+done
+exec %s`,
+		agentBase, agentCmdStr,
 	)
-	args := []string{"exec", "-it", inst.Container, "bash", "-lc", shellCmd}
+	args := []string{"exec", "-it", inst.Container, "bash", "-c", shellCmd}
 	cmd := exec.Command(s.manager.PodmanBinary(), args...)
 
 	stdin, err := cmd.StdinPipe()

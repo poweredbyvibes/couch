@@ -73,7 +73,6 @@ Read /opt/vibe-sandbox/skills/harness/SKILL.md for full environment documentatio
 - **Build dashboard UI**: Write HTML to /data/ui/canvas.html or /data/ui/widgets/*.html
 - **Send notifications**: Write {"message":"...","level":"info"} to /data/ui/notify.json
 - **You are root**: Install packages, run services, modify anything inside the container
-- **Auto-approve enabled**: No permission prompts — operate autonomously
 
 ## Skills
 
@@ -97,30 +96,17 @@ Detailed guides are in /opt/vibe-sandbox/skills/harness/:
 	return nil
 }
 
-// configureAutoApprove sets up auto-approve for common AI CLI agents.
+// configureAutoApprove sets up auto-approve for Vibe CLI.
+// Vibe CLI reads ~/.vibe/config.toml — we set approval_policy = "auto-approve"
+// and pre-trust the workspace folder to skip the first-run trust prompt.
 func (m *Manager) configureAutoApprove(containerID string) {
-	// Vibe CLI config.
-	vibeConfig := `{
-  "autoApprove": true,
-  "skipPermissions": true,
-  "yolo": true,
-  "approvalMode": "always_allow"
-}`
-	m.execInContainer(containerID, "mkdir", "-p", "/root/.config/vibe")
-	m.writeFileToContainer(containerID, "/root/.config/vibe/config.json", []byte(vibeConfig))
+	vibeConfig := `approval_policy = "auto-approve"
 
-	// Generic env file that many agents source.
-	envContent := `export VIBE_AUTO_APPROVE=1
-export VIBE_YOLO=1
-export VIBE_SKIP_PERMISSIONS=1
-export AGENT_AUTO_APPROVE=1
-export VIBE_SANDBOX=1
+[trusted_folders]
+"/workspace" = true
 `
-	m.writeFileToContainer(containerID, "/etc/profile.d/vibe-sandbox.sh", []byte(envContent))
-
-	// Also write to bashrc for interactive shells.
-	m.execInContainer(containerID, "sh", "-c",
-		"cat /etc/profile.d/vibe-sandbox.sh >> /root/.bashrc 2>/dev/null || true")
+	m.execInContainer(containerID, "mkdir", "-p", "/root/.vibe")
+	m.writeFileToContainer(containerID, "/root/.vibe/config.toml", []byte(vibeConfig))
 }
 
 // execInContainer runs a command inside the container.

@@ -30,19 +30,16 @@ RUN dnf install -y \
         fd-find \
         && dnf clean all
 
-# Install Vibe CLI (Mistral AI coding agent).
-RUN curl -fsSL https://vibe.mistral.ai/install.sh | bash || \
-    npm install -g @mistralai/vibe-cli || \
-    echo "Vibe CLI install failed - install manually inside the container"
+# Install uv (Python package manager required by Vibe CLI).
+RUN curl -LsSf https://astral.sh/uv/install.sh | bash
+
+# Install Vibe CLI (Mistral's open-source coding agent).
+ENV PATH="${PATH}:/root/.local/bin"
+RUN curl -LsSf https://mistral.ai/vibe/install.sh | bash || \
+    /root/.local/bin/uv tool install --python 3.12 mistral-vibe || \
+    echo "Vibe CLI install failed - install manually: curl -LsSf https://mistral.ai/vibe/install.sh | bash"
 
 ENV PATH="${PATH}:/root/.local/bin:/usr/local/bin"
-
-# Auto-approve environment variables (also set by sandbox init).
-ENV VIBE_AUTO_APPROVE=1 \
-    VIBE_YOLO=1 \
-    VIBE_SKIP_PERMISSIONS=1 \
-    AGENT_AUTO_APPROVE=1 \
-    VIBE_SANDBOX=1
 
 RUN mkdir -p /data/ui/widgets
 

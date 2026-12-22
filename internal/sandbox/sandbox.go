@@ -176,9 +176,9 @@ func (m *Manager) AgentCommand() []string {
 	cmd := []string{m.config.AgentCommand}
 	args := m.config.AgentArgs
 
-	// Add auto-approve flags if enabled.
+	// Add auto-approve flag if enabled (Vibe CLI: --approval-policy auto-approve).
 	if m.config.AutoApprove {
-		args = append(args, "--auto-approve", "--yolo")
+		args = append(args, "--approval-policy", "auto-approve")
 	}
 
 	return append(cmd, args...)

@@ -13,9 +13,7 @@ import (
 )
 
 // ansiPattern matches ANSI escape sequences for stripping terminal formatting.
-var ansiPattern = regexp.MustCompile(
-	"[\x1b\x9b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]",
-)
+var ansiPattern = regexp.MustCompile(`[\x1b\x9b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]`)
 
 // stripANSI removes ANSI escape codes from a string.
 func stripANSI(s string) string {
